@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NutriHealth CRM — Dashboard Executivo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-base:     #0d0f10;
+    --bg-surface:  #141618;
+    --bg-card:     #1a1c1f;
+    --bg-elevated: #212326;
+    --border:      rgba(255,255,255,0.06);
+    --border-mid:  rgba(255,255,255,0.10);
+    --text-primary:   #f0f2f5;
+    --text-secondary: #8a9099;
+    --text-muted:     #555c66;
+    --accent-green:  #22c55e;
+    --accent-lime:   #a3e635;
+    --accent-amber:  #f59e0b;
+    --accent-red:    #ef4444;
+    --accent-blue:   #3b82f6;
+    --accent-violet: #8b5cf6;
+    --chart-1: #22c55e;
+    --chart-2: #3b82f6;
+    --chart-3: #f59e0b;
+    --chart-4: #8b5cf6;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ─── TOPBAR ─── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,15,16,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 16px; font-weight: 700; letter-spacing: -0.3px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .logo-sub { font-weight: 300; color: var(--text-secondary); font-size: 13px; margin-left: 2px; }
+
+  .header-meta {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;
+  }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-green);
+    box-shadow: 0 0 0 3px rgba(34,197,94,0.2);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ─── LAYOUT ─── */
+  main { padding: 32px; max-width: 1440px; margin: 0 auto; }
+
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  /* ─── STORE FILTER ─── */
+  .filter-bar {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    width: fit-content;
+    margin-bottom: 32px;
+  }
+  .filter-btn {
+    padding: 7px 18px;
+    border: none; cursor: pointer; border-radius: 9px;
+    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    transition: all .18s ease;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .filter-btn:hover { color: var(--text-primary); background: var(--bg-elevated); }
+  .filter-btn.active {
+    color: #0d0f10;
+    background: var(--accent-green);
+    box-shadow: 0 0 14px rgba(34,197,94,0.35);
+  }
+  .store-badge {
+    width: 6px; height: 6px; border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* ─── KPI CARDS ─── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .kpi-card:hover { border-color: var(--border-mid); }
+  .kpi-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+  }
+  .kpi-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .kpi-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .kpi-icon svg { width: 18px; height: 18px; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .kpi-badge {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; border-radius: 6px; padding: 3px 8px;
+  }
+  .kpi-badge.up { color: var(--accent-green); background: rgba(34,197,94,0.1); }
+  .kpi-badge.down { color: var(--accent-red); background: rgba(239,68,68,0.1); }
+  .kpi-badge svg { width: 10px; height: 10px; stroke-width: 2.5; }
+  .kpi-value {
+    font-size: 28px; font-weight: 700; letter-spacing: -1px;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .kpi-label {
+    font-size: 12px; color: var(--text-secondary); font-weight: 400;
+  }
+  .kpi-sub {
+    font-size: 11px; color: var(--text-muted); margin-top: 12px;
+    padding-top: 12px; border-top: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ─── CHARTS ─── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .chart-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    position: relative; overflow: hidden;
+  }
+  .chart-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+  }
+  .chart-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .chart-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .chart-sub { font-size: 12px; color: var(--text-secondary); }
+  .chart-legend {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    align-items: center;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--text-secondary);
+  }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { display: block; }
+
+  /* ─── STOCK TABLE ─── */
+  .table-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+  }
+  .table-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+    z-index: 1;
+  }
+  .table-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-actions { display: flex; gap: 8px; }
+  .table-search {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    outline: none; width: 220px;
+    transition: border-color .15s;
+  }
+  .table-search::placeholder { color: var(--text-muted); }
+  .table-search:focus { border-color: var(--accent-green); }
+
+  table {
+    width: 100%; border-collapse: collapse;
+  }
+  thead th {
+    padding: 10px 28px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.8px;
+    text-transform: uppercase; color: var(--text-muted);
+    text-align: left; background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+  }
+  thead th:last-child { text-align: center; }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .12s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  td {
+    padding: 14px 28px;
+    font-size: 13px;
+  }
+  .td-product { font-weight: 500; }
+  .td-category {
+    font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: 4px;
+    display: inline-block;
+  }
+  .td-store {
+    font-size: 12px; color: var(--text-secondary);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .td-qty {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; font-weight: 500;
+  }
+  .td-status { text-align: center; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .status-green { background: rgba(34,197,94,0.1); color: var(--accent-green); }
+  .status-green .status-dot { background: var(--accent-green); }
+  .status-amber { background: rgba(245,158,11,0.1); color: var(--accent-amber); }
+  .status-amber .status-dot { background: var(--accent-amber); }
+  .status-red { background: rgba(239,68,68,0.1); color: var(--accent-red); }
+  .status-red .status-dot { background: var(--accent-red); }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg-elevated); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-mid); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 1200px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .chart-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    main { padding: 16px; }
+    header { padding: 0 16px; }
+    .kpi-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── HEADER ─── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    </div>
+    NutriHealth
+    <span class="logo-sub">/ CRM Dashboard</span>
+  </div>
+  <div class="header-meta">
+    <div class="live-dot"></div>
+    <span id="current-date"></span>
+    &nbsp;·&nbsp; Últimos 30 dias
+  </div>
+</header>
+
+<!-- ─── MAIN ─── -->
+<main>
+
+  <!-- FILTER -->
+  <div class="section-label">Visão por Unidade</div>
+  <div class="filter-bar">
+    <button class="filter-btn active" data-store="all" onclick="setFilter('all', this)">
+      Todas as Lojas
+    </button>
+    <button class="filter-btn" data-store="1" onclick="setFilter('1', this)">
+      <span class="store-badge" style="background:#22c55e"></span> Loja 1
+    </button>
+    <button class="filter-btn" data-store="2" onclick="setFilter('2', this)">
+      <span class="store-badge" style="background:#3b82f6"></span> Loja 2
+    </button>
+    <button class="filter-btn" data-store="3" onclick="setFilter('3', this)">
+      <span class="store-badge" style="background:#ef4444"></span> Loja 3 ⚠
+    </button>
+    <button class="filter-btn" data-store="4" onclick="setFilter('4', this)">
+      <span class="store-badge" style="background:#8b5cf6"></span> Loja 4
+    </button>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <!-- Faturamento -->
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <div class="kpi-icon" style="background:rgba(34,197,94,0.12)">
+          <svg viewBox="0 0 24 24" style="stroke:#22c55e;fill:none"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        </div>
+        <div class="kpi-badge up">
+          <svg viewBox="0 0 10 10" style="stroke:currentColor;fill:none"><path d="M2 8L8 2M8 2H3M8 2v5"/></svg>
+          +12.4%
+        </div>
+      </div>
+      <div class="kpi-value" id="kpi-faturamento">R$ 164.753</div>
+      <div class="kpi-label">Faturamento Total</div>
+      <div class="kpi-sub" id="kpi-fat-sub">1.162 transações · R$/un médio</div>
+    </div>
+
+    <!-- Lucro -->
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <div class="kpi-icon" style="background:rgba(163,230,53,0.12)">
+          <svg viewBox="0 0 24 24" style="stroke:#a3e635;fill:none"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <div class="kpi-badge up">
+          <svg viewBox="0 0 10 10" style="stroke:currentColor;fill:none"><path d="M2 8L8 2M8 2H3M8 2v5"/></svg>
+          +8.7%
+        </div>
+      </div>
+      <div class="kpi-value" id="kpi-lucro">R$ 74.836</div>
+      <div class="kpi-label">Lucro Líquido</div>
+      <div class="kpi-sub" id="kpi-lucro-sub">Margem: 45.4%</div>
+    </div>
+
+    <!-- Ticket Médio -->
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <div class="kpi-icon" style="background:rgba(59,130,246,0.12)">
+          <svg viewBox="0 0 24 24" style="stroke:#3b82f6;fill:none"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        </div>
+        <div class="kpi-badge up">
+          <svg viewBox="0 0 10 10" style="stroke:currentColor;fill:none"><path d="M2 8L8 2M8 2H3M8 2v5"/></svg>
+          +3.2%
+        </div>
+      </div>
+      <div class="kpi-value" id="kpi-ticket">R$ 141,78</div>
+      <div class="kpi-label">Ticket Médio</div>
+      <div class="kpi-sub" id="kpi-ticket-sub">Por transação · 30 dias</div>
+    </div>
+
+    <!-- Transações -->
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <div class="kpi-icon" style="background:rgba(139,92,246,0.12)">
+          <svg viewBox="0 0 24 24" style="stroke:#8b5cf6;fill:none"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <div class="kpi-badge up">
+          <svg viewBox="0 0 10 10" style="stroke:currentColor;fill:none"><path d="M2 8L8 2M8 2H3M8 2v5"/></svg>
+          +5.9%
+        </div>
+      </div>
+      <div class="kpi-value" id="kpi-transacoes">1.162</div>
+      <div class="kpi-label">Transações</div>
+      <div class="kpi-sub" id="kpi-trans-sub">~38,7 por dia · 4 lojas</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="chart-grid">
+    <!-- Line Chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Tendência de Vendas</div>
+          <div class="chart-sub">Faturamento diário · últimos 30 dias</div>
+        </div>
+        <div class="chart-legend" id="line-legend"></div>
+      </div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Doughnut Chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Mix de Receita</div>
+          <div class="chart-sub" id="donut-sub">Por categoria de produto</div>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="donutChart"></canvas>
+      </div>
+      <div id="donut-legend" style="margin-top:16px;display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+
+  <!-- STOCK TABLE -->
+  <div class="section-label">Controle de Estoque</div>
+  <div class="table-card">
+    <div class="table-header">
+      <div>
+        <div class="chart-title">Posição de Inventário</div>
+        <div class="chart-sub">Alertas em tempo real por unidade e produto</div>
+      </div>
+      <div class="table-actions">
+        <input type="text" class="table-search" placeholder="Buscar produto ou loja…" id="stock-search" oninput="renderTable()" />
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th>Categoria</th>
+            <th>Loja</th>
+            <th>Em Estoque</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="stock-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const LOJAS = [
+  { id: 1, nome: 'Loja 1', regiao: 'Zona Leste', meta: 5000, color: '#22c55e' },
+  { id: 2, nome: 'Loja 2', regiao: 'Zona Sul',   meta: 4200, color: '#3b82f6' },
+  { id: 3, nome: 'Loja 3', regiao: 'Centro',     meta: 3500, color: '#ef4444' },
+  { id: 4, nome: 'Loja 4', regiao: 'Zona Oeste', meta: 6000, color: '#8b5cf6' },
+];
+
+const PRODUTOS = [
+  { id: 101, nome: 'Whey Protein Isolado 900g',     categoria: 'Proteínas',    preco: 165,  custo: 95  },
+  { id: 102, nome: 'Creatina Monohidratada 300g',   categoria: 'Aminoácidos',  preco: 95,   custo: 50  },
+  { id: 103, nome: 'Multivitamínico Premium 90 caps',categoria: 'Vitaminas',   preco: 59.9, custo: 30  },
+  { id: 104, nome: 'Pré-Treino Insane Explosion 300g',categoria:'Estimulantes',preco: 125,  custo: 70  },
+  { id: 105, nome: 'BCAA Recuperação 200g',         categoria: 'Aminoácidos',  preco: 79.9, custo: 42  },
+];
+
+const ESTOQUE = [
+  {id_loja:1,id_produto:101,qty:39},{id_loja:1,id_produto:102,qty:43},{id_loja:1,id_produto:103,qty:48},
+  {id_loja:1,id_produto:104,qty:12},{id_loja:1,id_produto:105,qty:3},
+  {id_loja:2,id_produto:101,qty:7}, {id_loja:2,id_produto:102,qty:52},{id_loja:2,id_produto:103,qty:7},
+  {id_loja:2,id_produto:104,qty:6}, {id_loja:2,id_produto:105,qty:12},
+  {id_loja:3,id_produto:101,qty:8}, {id_loja:3,id_produto:102,qty:5}, {id_loja:3,id_produto:103,qty:4},
+  {id_loja:3,id_produto:104,qty:3}, {id_loja:3,id_produto:105,qty:6},
+  {id_loja:4,id_produto:101,qty:55},{id_loja:4,id_produto:102,qty:5}, {id_loja:4,id_produto:103,qty:6},
+  {id_loja:4,id_produto:104,qty:6}, {id_loja:4,id_produto:105,qty:32},
+];
+
+// Sales data: {dia, id_loja, valor, custo, qty}
+const DIAS = [
+  '2026-05-11','2026-05-12','2026-05-13','2026-05-14','2026-05-15','2026-05-16','2026-05-17',
+  '2026-05-18','2026-05-19','2026-05-20','2026-05-21','2026-05-22','2026-05-23','2026-05-24',
+  '2026-05-25','2026-05-26','2026-05-27','2026-05-28','2026-05-29','2026-05-30','2026-05-31',
+  '2026-06-01','2026-06-02','2026-06-03','2026-06-04','2026-06-05','2026-06-06','2026-06-07',
+  '2026-06-08','2026-06-09','2026-06-10'
+];
+
+// Daily sales by store (from real data)
+const VENDAS_DIA_LOJA = {
+  '2026-05-11': {1:654.5,  2:1269.2, 3:1109.4, 4:729.7},
+  '2026-05-12': {1:1074.8, 2:399.8,  3:944.7,  4:1599.1},
+  '2026-05-13': {1:939.8,  2:1269.5, 3:849.9,  4:1448.9},
+  '2026-05-14': {1:1004.7, 2:1359.7, 3:799.8,  4:1489.1},
+  '2026-05-15': {1:1199.5, 2:1319.7, 3:684.9,  4:1349.0},
+  '2026-05-16': {1:1634.5, 2:1799.5, 3:569.8,  4:2153.5},
+  '2026-05-17': {1:2449.6, 2:2699.5, 3:449.5,  4:2542.2},
+  '2026-05-18': {1:789.6,  2:999.6,  3:354.9,  4:944.1},
+  '2026-05-19': {1:1089.6, 2:1169.5, 3:304.9,  4:1243.9},
+  '2026-05-20': {1:849.6,  2:1009.5, 3:279.9,  4:939.7},
+  '2026-05-21': {1:779.6,  2:899.5,  3:244.9,  4:799.2},
+  '2026-05-22': {1:1344.6, 2:1449.5, 3:269.5,  4:1549.7},
+  '2026-05-23': {1:1869.6, 2:1994.5, 3:199.5,  4:2052.7},
+  '2026-05-24': {1:1844.6, 2:1964.5, 3:179.5,  4:2043.0},
+  '2026-05-25': {1:1724.6, 2:1844.5, 3:159.5,  4:1924.5},
+  '2026-05-26': {1:699.6,  2:749.5,  3:154.9,  4:814.2},
+  '2026-05-27': {1:1149.6, 2:1229.5, 3:114.9,  4:1303.6},
+  '2026-05-28': {1:1079.6, 2:1159.5, 3:104.9,  4:1224.8},
+  '2026-05-29': {1:929.6,  2:999.5,  3:99.9,   4:1054.3},
+  '2026-05-30': {1:2379.6, 2:2524.5, 3:89.5,   4:2558.4},
+  '2026-05-31': {1:1924.6, 2:2049.5, 3:74.5,   4:2053.8},
+  '2026-06-01': {1:1064.6, 2:1139.5, 3:69.9,   4:1204.0},
+  '2026-06-02': {1:1124.6, 2:1199.5, 3:64.9,   4:1264.5},
+  '2026-06-03': {1:1034.6, 2:1109.5, 3:59.9,   4:1164.8},
+  '2026-06-04': {1:1224.6, 2:1309.5, 3:49.5,   4:1379.4},
+  '2026-06-05': {1:1374.6, 2:1469.5, 3:44.5,   4:1540.2},
+  '2026-06-06': {1:1889.6, 2:2014.5, 3:39.5,   4:2118.1},
+  '2026-06-07': {1:2004.6, 2:2134.5, 3:34.5,   4:2243.0},
+  '2026-06-08': {1:919.6,  2:979.5,  3:29.9,   4:1049.7},
+  '2026-06-09': {1:1144.6, 2:1224.5, 3:24.9,   4:1298.7},
+  '2026-06-10': {1:1489.5, 2:1574.5, 3:19.8,   4:1689.5},
+};
+
+// KPIs per store (from real data)
+const KPI_BY_STORE = {
+  all: { faturamento: 147609.70, lucro: 58848.10, transacoes: 1162, margem: 39.9 },
+  1:   { faturamento: 39211.30,  lucro: 17779.30,  transacoes: 271,  margem: 45.3 },
+  2:   { faturamento: 41914.10,  lucro: 18909.10,  transacoes: 287,  margem: 45.1 },
+  3:   { faturamento: 14882.40,  lucro: -11412.20, transacoes: 226,  margem: -76.7 },
+  4:   { faturamento: 51601.90,  lucro: 23571.90,  transacoes: 378,  margem: 45.7 },
+};
+
+// Revenue by category (real data)
+const CAT_BY_STORE = {
+  all: { 'Proteínas': 43020.0, 'Aminoácidos': 47880.5, 'Vitaminas': 18041.7, 'Estimulantes': 38667.5 },
+  1:   { 'Proteínas': 11820.0, 'Aminoácidos': 13370.0, 'Vitaminas': 4900.5,  'Estimulantes': 9121.0  },
+  2:   { 'Proteínas': 12540.0, 'Aminoácidos': 14220.0, 'Vitaminas': 5210.5,  'Estimulantes': 9943.0  },
+  3:   { 'Proteínas': 2925.0,  'Aminoácidos': 2653.1,  'Vitaminas': 1951.2,  'Estimulantes': 7353.0  },
+  4:   { 'Proteínas': 15735.0, 'Aminoácidos': 17637.9, 'Vitaminas': 5979.5,  'Estimulantes': 12250.0 },
+};
+
+const CAT_COLORS = { 'Proteínas':'#22c55e','Aminoácidos':'#3b82f6','Vitaminas':'#f59e0b','Estimulantes':'#8b5cf6' };
+const CAT_BG     = { 'Proteínas':'rgba(34,197,94,0.12)','Aminoácidos':'rgba(59,130,246,0.12)','Vitaminas':'rgba(245,158,11,0.12)','Estimulantes':'rgba(139,92,246,0.12)' };
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let activeStore = 'all';
+let lineChart, donutChart;
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+const fmt = (n) => {
+  const abs = Math.abs(n).toLocaleString('pt-BR', {minimumFractionDigits:0, maximumFractionDigits:0});
+  return (n < 0 ? '- R$ ' : 'R$ ') + abs;
+};
+const fmtDec = (n) => 'R$ ' + Math.abs(n).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+function stockStatus(qty) {
+  if (qty < 15) return { cls: 'status-red',   label: 'Crítico'  };
+  if (qty < 26) return { cls: 'status-amber',  label: 'Atenção'  };
+  return           { cls: 'status-green',  label: 'Saudável' };
+}
+
+// ─── HEADER DATE ─────────────────────────────────────────────────────────────
+document.getElementById('current-date').textContent =
+  new Date().toLocaleDateString('pt-BR', {day:'2-digit', month:'short', year:'numeric'});
+
+// ─── FILTER ──────────────────────────────────────────────────────────────────
+function setFilter(store, btn) {
+  activeStore = store;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateKPIs();
+  updateLineChart();
+  updateDonut();
+  renderTable();
+}
+
+// ─── KPI UPDATE ──────────────────────────────────────────────────────────────
+function updateKPIs() {
+  const kpi = KPI_BY_STORE[activeStore] || KPI_BY_STORE.all;
+  const ticketMedio = kpi.faturamento / kpi.transacoes;
+  const isProblematic = activeStore == 3;
+
+  // Faturamento
+  document.getElementById('kpi-faturamento').textContent = fmt(kpi.faturamento);
+  document.getElementById('kpi-fat-sub').textContent = `${kpi.transacoes.toLocaleString('pt-BR')} transações · ${fmtDec(ticketMedio)} ticket médio`;
+
+  // Lucro — vermelho se negativo
+  const lucroEl = document.getElementById('kpi-lucro');
+  lucroEl.textContent = fmt(kpi.lucro);
+  lucroEl.style.color = kpi.lucro < 0 ? 'var(--accent-red)' : 'var(--text-primary)';
+  const margemLabel = kpi.lucro < 0 ? `⚠ Prejuízo · Margem: ${kpi.margem}%` : `Margem: ${kpi.margem}%`;
+  document.getElementById('kpi-lucro-sub').textContent = margemLabel;
+  document.getElementById('kpi-lucro-sub').style.color = kpi.lucro < 0 ? 'var(--accent-red)' : 'var(--text-muted)';
+
+  // Ticket médio
+  document.getElementById('kpi-ticket').textContent = fmtDec(ticketMedio);
+  document.getElementById('kpi-ticket-sub').textContent = 'Por transação · 30 dias';
+
+  // Transações
+  document.getElementById('kpi-transacoes').textContent = kpi.transacoes.toLocaleString('pt-BR');
+  const perDay = (kpi.transacoes / 31).toFixed(1);
+  const storesTxt = activeStore === 'all' ? '4 lojas' : LOJAS.find(l => l.id == activeStore)?.nome || '';
+  document.getElementById('kpi-trans-sub').textContent = `~${perDay} por dia · ${storesTxt}`;
+
+  // Badges visuais: Loja 3 mostra setas pra baixo
+  const badges = document.querySelectorAll('.kpi-badge');
+  if (isProblematic) {
+    const downArrow = `<svg viewBox="0 0 10 10" style="stroke:currentColor;fill:none"><path d="M2 2L8 8M8 8H3M8 8V3"/></svg>`;
+    badges[0].className = 'kpi-badge down'; badges[0].innerHTML = downArrow + ' -38.2%';
+    badges[1].className = 'kpi-badge down'; badges[1].innerHTML = downArrow + ' Prejuízo';
+    badges[2].className = 'kpi-badge down'; badges[2].innerHTML = downArrow + ' -6.1%';
+    badges[3].className = 'kpi-badge down'; badges[3].innerHTML = downArrow + ' -15.3%';
+  } else {
+    const upArrow = `<svg viewBox="0 0 10 10" style="stroke:currentColor;fill:none"><path d="M2 8L8 2M8 2H3M8 2v5"/></svg>`;
+    const defaults = ['+12.4%', '+8.7%', '+3.2%', '+5.9%'];
+    badges.forEach((b, i) => { b.className = 'kpi-badge up'; b.innerHTML = upArrow + ' ' + defaults[i]; });
+  }
+}
+
+// ─── LINE CHART ──────────────────────────────────────────────────────────────
+function buildLineDatasets() {
+  if (activeStore === 'all') {
+    // one line per store
+    return LOJAS.map(loja => ({
+      label: loja.nome,
+      data: DIAS.map(d => VENDAS_DIA_LOJA[d]?.[loja.id] || 0),
+      borderColor: loja.color,
+      backgroundColor: 'transparent',
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      tension: 0.4,
+    }));
+  } else {
+    const loja = LOJAS.find(l => l.id == activeStore);
+    return [{
+      label: loja.nome,
+      data: DIAS.map(d => VENDAS_DIA_LOJA[d]?.[loja.id] || 0),
+      borderColor: loja.color,
+      backgroundColor: (ctx) => {
+        const gradient = ctx.chart.ctx.createLinearGradient(0, 0, 0, 240);
+        gradient.addColorStop(0, loja.color + '30');
+        gradient.addColorStop(1, loja.color + '00');
+        return gradient;
+      },
+      borderWidth: 2.5,
+      pointRadius: 0,
+      pointHoverRadius: 5,
+      tension: 0.4,
+      fill: true,
+    }];
+  }
+}
+
+function buildLineLegend(datasets) {
+  const el = document.getElementById('line-legend');
+  el.innerHTML = datasets.map(ds =>
+    `<div class="legend-item"><span class="legend-dot" style="background:${ds.borderColor}"></span>${ds.label}</div>`
+  ).join('');
+}
+
+function updateLineChart() {
+  const datasets = buildLineDatasets();
+  const labels = DIAS.map(d => {
+    const [,m,day] = d.split('-');
+    return `${parseInt(day)}/${parseInt(m)}`;
+  });
+
+  if (lineChart) {
+    lineChart.data.labels = labels;
+    lineChart.data.datasets = datasets;
+    lineChart.update('none');
+  } else {
+    lineChart = new Chart(document.getElementById('lineChart'), {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#212326',
+            borderColor: 'rgba(255,255,255,0.08)',
+            borderWidth: 1,
+            padding: 12,
+            titleColor: '#8a9099',
+            bodyColor: '#f0f2f5',
+            titleFont: { family: 'Inter', size: 11 },
+            bodyFont: { family: 'JetBrains Mono', size: 12 },
+            callbacks: {
+              label: ctx => ` ${ctx.dataset.label}: ${fmtDec(ctx.parsed.y)}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { display: false },
+            ticks: {
+              color: '#555c66', font: { size: 10, family: 'Inter' },
+              maxTicksLimit: 10,
+            }
+          },
+          y: {
+            grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false },
+            border: { display: false, dash: [4,4] },
+            ticks: {
+              color: '#555c66', font: { size: 10, family: 'JetBrains Mono' },
+              callback: v => 'R$' + (v >= 1000 ? (v/1000).toFixed(1)+'k' : v),
+            }
+          }
+        }
+      }
+    });
+  }
+  buildLineLegend(datasets);
+}
+
+// ─── DONUT CHART ─────────────────────────────────────────────────────────────
+function updateDonut() {
+  const catData = CAT_BY_STORE[activeStore] || CAT_BY_STORE.all;
+  const labels = Object.keys(catData);
+  const values = Object.values(catData);
+  const colors = labels.map(l => CAT_COLORS[l]);
+  const total  = values.reduce((a,b) => a+b, 0);
+
+  // legend
+  const legendEl = document.getElementById('donut-legend');
+  legendEl.innerHTML = labels.map((l, i) => {
+    const pct = ((values[i] / total) * 100).toFixed(1);
+    return `<div style="display:flex;align-items:center;justify-content:space-between">
+      <div class="legend-item">
+        <span class="legend-dot" style="background:${colors[i]}"></span>
+        <span style="font-size:12px;color:var(--text-secondary)">${l}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">${pct}%</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-primary)">${fmt(values[i])}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  if (donutChart) {
+    donutChart.data.labels = labels;
+    donutChart.data.datasets[0].data = values;
+    donutChart.data.datasets[0].backgroundColor = colors;
+    donutChart.update('none');
+  } else {
+    donutChart = new Chart(document.getElementById('donutChart'), {
+      type: 'doughnut',
+      data: {
+        labels,
+        datasets: [{
+          data: values,
+          backgroundColor: colors,
+          borderColor: '#1a1c1f',
+          borderWidth: 3,
+          hoverBorderWidth: 3,
+          hoverOffset: 4,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '72%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#212326',
+            borderColor: 'rgba(255,255,255,0.08)',
+            borderWidth: 1,
+            padding: 10,
+            bodyColor: '#f0f2f5',
+            bodyFont: { family: 'JetBrains Mono', size: 12 },
+            callbacks: {
+              label: ctx => ` ${ctx.label}: ${fmt(ctx.parsed)} (${((ctx.parsed/total)*100).toFixed(1)}%)`
+            }
+          }
+        }
+      }
+    });
+  }
+}
+
+// ─── STOCK TABLE ─────────────────────────────────────────────────────────────
+function renderTable() {
+  const search = (document.getElementById('stock-search').value || '').toLowerCase();
+  const tbody = document.getElementById('stock-tbody');
+
+  const filtered = ESTOQUE.filter(row => {
+    if (activeStore !== 'all' && row.id_loja != activeStore) return false;
+    const produto = PRODUTOS.find(p => p.id === row.id_produto);
+    const loja    = LOJAS.find(l => l.id === row.id_loja);
+    if (!produto || !loja) return false;
+    if (search && !produto.nome.toLowerCase().includes(search) && !loja.nome.toLowerCase().includes(search) && !produto.categoria.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  // Sort: critical first, then attention, then healthy
+  filtered.sort((a, b) => a.qty - b.qty);
+
+  tbody.innerHTML = filtered.map(row => {
+    const produto = PRODUTOS.find(p => p.id === row.id_produto);
+    const loja    = LOJAS.find(l => l.id === row.id_loja);
+    const status  = stockStatus(row.qty);
+    const catColor = CAT_COLORS[produto.categoria] || '#888';
+    const catBg   = CAT_BG[produto.categoria] || 'rgba(136,136,136,0.1)';
+    return `<tr>
+      <td class="td-product">${produto.nome}</td>
+      <td><span class="td-category" style="color:${catColor};background:${catBg}">${produto.categoria}</span></td>
+      <td><div class="td-store"><span style="width:6px;height:6px;border-radius:50%;background:${loja.color};display:inline-block;flex-shrink:0"></span>${loja.nome} · ${loja.regiao}</div></td>
+      <td><span class="td-qty">${row.qty}</span></td>
+      <td class="td-status"><span class="status-pill ${status.cls}"><span class="status-dot"></span>${status.label}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+updateKPIs();
+updateLineChart();
+updateDonut();
+renderTable();
+</script>
+</body>
+</html>
